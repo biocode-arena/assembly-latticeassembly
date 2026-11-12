@@ -22,13 +22,12 @@ Rank 3 of 23 in the assembly Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How LatticeAssembly works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-A Python wrapper pools FASTQ files, decompresses gzip input and rejects mixed technologies.
-The C++ core estimates canonical k-mer counts using a two-hash Bloom prefilter and a capped hash table, retaining counts of at least two for Illumina or three for long reads.
-It excludes edges with count ratios above eight, prunes short weak branches, and emits nonbranching paths of at least 500 bp.
-Illumina graphs at k=51 and k=31 run independently.
-The merger first retains intact k=51 contigs with mean support of at least 10, then filters remaining sequences against previously emitted canonical 31-mers and writes novel intervals of at least 500 bp.
-Long reads use k=31 and are read in input order; a read is skipped when at least six of 16 probed k-mers already have counts of at least 24, with further subsampling after six billion accepted bases and an eight-billion-base stopping threshold.
-If no qualifying contig exists, long-read mode can emit the longest encountered read shorter than 10 Mb as an unassembled fallback.
+- Pools FASTQ input and rejects mixed technologies
+- Skips long reads when at least six of 16 probed k-mers have counts of at least 24, stopping at eight billion bases
+- Retains canonical k-mer counts of at least two for Illumina or three for long reads using a two-hash Bloom prefilter
+- Excludes edges with count ratios above eight before pruning short weak branches
+- Keeps intact k=51 contigs with mean support of at least 10 before adding novel intervals of at least 500 bp
+- Can emit the longest read under 10 Mb as an unassembled long-read fallback when no qualifying contig exists
 
 ## Design compared with established tools
 
