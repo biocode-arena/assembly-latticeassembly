@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1588" viewBox="0 0 480 1588" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How LatticeAssembly works</title>
+<desc id="figure-description">LatticeAssembly, assembly: 12 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1587" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">LatticeAssembly</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">assembly · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<rect x="8" y="450" width="464" height="669" fill="#edf2f3" rx="6" data-loop="0"/>
+<path d="M240,204 V228" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,317 V341" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,430 V478" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,546 V570" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,659 V683" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,772 V796" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,885 V909" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,998 V1022" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1111 V1143" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1232 V1256" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1345 V1369" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1476 V1500" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="manifest"/>
+<rect x="34" y="456" width="201.454" height="16" fill="#edf2f3"/>
+<path d="M27,461 A6,6 0 1,0 28,466 M27,461 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="467.96" font-size="11" fill="#56657a">Illumina: rebuild at k=51, then k=31</text>
+<g data-stage="pool">
+<rect x="16" y="136" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Pool manifest read files</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Pool listed FASTQ(.gz) files in order; Illumina uses k=51 then 31,</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">ONT/HiFi k=31.</text>
+</g>
+<g data-stage="limit">
+<rect x="16" y="228" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="247.96" font-size="11" fill="#56657a" font-weight="600">If long reads</text>
+<text x="28" y="270.04" font-size="14" fill="#202c3a" font-weight="600">Limit long-read intake</text>
+<text x="28" y="290.32" font-size="12" fill="#56657a">After 6 Gbp accepted, require read-index hash mod 8=0 for reads</text>
+<text x="28" y="305.32" font-size="12" fill="#56657a">≥31 bp; stop at 8 Gbp accepted.</text>
+</g>
+<g data-stage="subsample">
+<rect x="16" y="341" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<rect x="28" y="353" width="8" height="8" transform="rotate(45 32 357)" fill="#D55E00"/>
+<text x="40" y="360.96" font-size="11" fill="#56657a" font-weight="600">Coverage model · If long reads</text>
+<text x="28" y="383.04" font-size="14" fill="#202c3a" font-weight="600">Subsample abundant reads</text>
+<text x="28" y="403.32" font-size="12" fill="#56657a">Probe prior counts while streaming; skip reads if ≥6 of 16 evenly</text>
+<text x="28" y="418.32" font-size="12" fill="#56657a">spaced 31-mers have count ≥24.</text>
+</g>
+<g data-stage="count">
+<rect x="16" y="478" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="499.04" font-size="14" fill="#202c3a" font-weight="600">Count canonical k-mers</text>
+<text x="28" y="519.32" font-size="12" fill="#56657a">Count canonical k-mers when both Bloom bits are set; counts start at</text>
+<text x="28" y="534.32" font-size="12" fill="#56657a">2 and saturate at 65,535.</text>
+</g>
+<g data-stage="solid">
+<rect x="16" y="570" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="589.96" font-size="11" fill="#56657a" font-weight="600">Read error handling</text>
+<text x="28" y="612.04" font-size="14" fill="#202c3a" font-weight="600">Retain supported k-mers</text>
+<text x="28" y="632.32" font-size="12" fill="#56657a">Keep stored k-mer counts ≥2 for Illumina and ≥3 for long reads; leave</text>
+<text x="28" y="647.32" font-size="12" fill="#56657a">read sequences unchanged.</text>
+</g>
+<g data-stage="graph">
+<rect x="16" y="683" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="695" width="8" height="8" transform="rotate(45 32 699)" fill="#D55E00"/>
+<text x="40" y="702.96" font-size="11" fill="#56657a" font-weight="600">Graph model</text>
+<text x="28" y="725.04" font-size="14" fill="#202c3a" font-weight="600">Form a de Bruijn graph</text>
+<text x="28" y="745.32" font-size="12" fill="#56657a">Treat retained canonical k-mers as vertices; query one-base</text>
+<text x="28" y="760.32" font-size="12" fill="#56657a">extensions in both orientations.</text>
+</g>
+<g data-stage="adjacency">
+<rect x="16" y="796" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="815.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
+<text x="28" y="838.04" font-size="14" fill="#202c3a" font-weight="600">Restrict graph links</text>
+<text x="28" y="858.32" font-size="12" fill="#56657a">Allow links only when endpoint counts differ by at most 8-fold; keep</text>
+<text x="28" y="873.32" font-size="12" fill="#56657a">both vertices.</text>
+</g>
+<g data-stage="prune">
+<rect x="16" y="909" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="928.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
+<text x="28" y="951.04" font-size="14" fill="#202c3a" font-weight="600">Prune weak branches</text>
+<text x="28" y="971.32" font-size="12" fill="#56657a">Prune branches of ≤k nodes ending at degree breaks if best mean ≥4</text>
+<text x="28" y="986.32" font-size="12" fill="#56657a">and &gt;1.8× branch mean; up to 2 passes.</text>
+</g>
+<g data-stage="unitigs">
+<rect x="16" y="1022" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1041.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
+<text x="28" y="1064.04" font-size="14" fill="#202c3a" font-weight="600">Extract non-branching paths</text>
+<text x="28" y="1084.32" font-size="12" fill="#56657a">Walk unique reciprocal links, then residual components; emit ≥500 bp</text>
+<text x="28" y="1099.32" font-size="12" fill="#56657a">paths with mean k-mer counts.</text>
+</g>
+<g data-stage="fallback">
+<rect x="16" y="1143" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1162.96" font-size="11" fill="#56657a" font-weight="600">If long reads yield no contigs</text>
+<text x="28" y="1185.04" font-size="14" fill="#202c3a" font-weight="600">Recover a saved read</text>
+<text x="28" y="1205.32" font-size="12" fill="#56657a">Emit the longest encountered raw read &lt;10 Mbp, if ≥500 bp; it was</text>
+<text x="28" y="1220.32" font-size="12" fill="#56657a">saved before read rejection.</text>
+</g>
+<g data-stage="prioritise">
+<rect x="16" y="1256" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1275.96" font-size="11" fill="#56657a" font-weight="600">If Illumina reads</text>
+<text x="28" y="1298.04" font-size="14" fill="#202c3a" font-weight="600">Prioritise supported contigs</text>
+<text x="28" y="1318.32" font-size="12" fill="#56657a">Rank k=51 contigs with mean count ≥10 first, then by decreasing</text>
+<text x="28" y="1333.32" font-size="12" fill="#56657a">length; emit and index that group intact.</text>
+</g>
+<g data-stage="select">
+<rect x="16" y="1369" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1388.96" font-size="11" fill="#56657a" font-weight="600">If Illumina reads</text>
+<text x="28" y="1411.04" font-size="14" fill="#202c3a" font-weight="600">Select additional sequence</text>
+<text x="28" y="1431.32" font-size="12" fill="#56657a">Emit ≥500 bp runs of unseen canonical 31-mers from other contigs;</text>
+<text x="28" y="1446.32" font-size="12" fill="#56657a">update the set after each contig.</text>
+<text x="28" y="1460.96" font-size="11" fill="#56657a">Drops: candidate chunks &lt;500 bp</text>
+</g>
+<g data-input="manifest">
+<rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>
+<text x="240" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Read manifest</text>
+<text x="240" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">TSV with FASTQ paths</text>
+</g>
+<g>
+<rect x="16" y="1500" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1520.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Contigs</text>
+<text x="240" y="1537.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA, ≥500 bp</text>
+</g>
+<rect x="16" y="1566" width="8" height="8" transform="rotate(45 20 1570)" fill="#D55E00"/>
+<text x="30" y="1573.96" font-size="11" fill="#56657a">step uses a method outside the reference library (figure 2)</text>
+</svg>

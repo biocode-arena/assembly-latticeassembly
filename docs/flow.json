@@ -1,0 +1,627 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "LatticeAssembly",
+  "category": "assembly",
+  "source": {
+    "files": [
+      "assembler.cpp",
+      "build.sh",
+      "merge.cpp",
+      "run.sh",
+      "runner.py"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV with FASTQ paths",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA, ≥500 bp"
+    }
+  ],
+  "stages": [
+    {
+      "id": "pool",
+      "title": "Pool manifest read files",
+      "detail": "Pool listed FASTQ(.gz) files in order; Illumina uses k=51 then 31, ONT/HiFi k=31.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "manifest"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            8,
+            8
+          ],
+          "snippet": "exec python3 \"$script_dir/runner.py\" \"$1\" \"$2\" \"$3\""
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            48,
+            49
+          ],
+          "snippet": "with open(manifest, newline='') as stream:"
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            57,
+            57
+          ],
+          "snippet": "paths = [os.path.join(base, x) for row in rows for x in row['files'].split(',') if x]"
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            13,
+            20
+          ],
+          "snippet": "opener = gzip.open if path.lower().endswith('.gz') else open"
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            61,
+            63
+          ],
+          "snippet": "run_graph(os.path.join(bindir, 'assembler31'), tech, output, threads, paths)"
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            67,
+            68
+          ],
+          "snippet": "run_graph(os.path.join(bindir, 'assembler51'), tech, graph51, threads, paths)"
+        }
+      ]
+    },
+    {
+      "id": "limit",
+      "title": "Limit long-read intake",
+      "detail": "After 6 Gbp accepted, require read-index hash mod 8=0 for reads ≥31 bp; stop at 8 Gbp accepted.",
+      "methods": [],
+      "condition": "If long reads",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "bool longread=(tech!=\"illumina\");"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            197,
+            198
+          ],
+          "snippet": "const uint64_t limit=longread?8000000000ULL:numeric_limits<uint64_t>::max();"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            201,
+            202
+          ],
+          "snippet": "if(bases>=6000000000ULL && (mix(reads)&7)!=0) { skipped++; continue; }"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            213,
+            213
+          ],
+          "snippet": "bases+=seq.size(); Word f=0,r=0; int good=0;"
+        }
+      ]
+    },
+    {
+      "id": "subsample",
+      "title": "Subsample abundant reads",
+      "detail": "Probe prior counts while streaming; skip reads if ≥6 of 16 evenly spaced 31-mers have count ≥24.",
+      "methods": [
+        "coverage_model/read_set_balancing/kmer_abundance_read_subsampling"
+      ],
+      "condition": "If long reads",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            201,
+            205
+          ],
+          "snippet": "int probes=16, supported=0;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            205,
+            205
+          ],
+          "snippet": "size_t pos=(seq.size()-K)*j/(probes-1);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            209,
+            209
+          ],
+          "snippet": "if(valid) {size_t k=t.find(min(f,r)); if(t.key[k] && t.count[k]>=24) supported++;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            211,
+            211
+          ],
+          "snippet": "if(supported>=6) { skipped++; continue; }"
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "title": "Count canonical k-mers",
+      "detail": "Count canonical k-mers when both Bloom bits are set; counts start at 2 and saturate at 65,535.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            213,
+            223
+          ],
+          "snippet": "Word k=min(f,r);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            221,
+            223
+          ],
+          "snippet": "bool seen=(bloom[a>>6]&ma) && (bloom[b2>>6]&mb);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            222,
+            223
+          ],
+          "snippet": "if(seen) t.add(k);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            66,
+            67
+          ],
+          "snippet": "key[i]=k+1; count[i]=2; used++;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            67,
+            67
+          ],
+          "snippet": "} else if(count[i]<65535) count[i]++;"
+        },
+        {
+          "file": "runner.py",
+          "lines": [
+            67,
+            68
+          ],
+          "snippet": "run_graph(os.path.join(bindir, 'assembler31'), tech, graph31, threads, paths)"
+        }
+      ]
+    },
+    {
+      "id": "solid",
+      "title": "Retain supported k-mers",
+      "detail": "Keep stored k-mer counts ≥2 for Illumina and ≥3 for long reads; leave read sequences unchanged.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            230,
+            230
+          ],
+          "snippet": "t.compact(longread ? 3 : 2);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            69,
+            77
+          ],
+          "snippet": "for(size_t i=0;i<key.size();i++) if(key[i] && count[i]>=threshold) {"
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "Form a de Bruijn graph",
+      "detail": "Treat retained canonical k-mers as vertices; query one-base extensions in both orientations.",
+      "methods": [
+        "graph_model/de_bruijn_graph/single_k_de_bruijn"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            231,
+            231
+          ],
+          "snippet": "Graph g(t); g.prune(); g.output(output, fallback);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            85,
+            85
+          ],
+          "snippet": "explicit Graph(Table &x):t(x),visited(x.key.size()),dead(x.key.size()) {}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            88,
+            92
+          ],
+          "snippet": "if(forward) { nf=((f<<2)&MASK)|b; nr=(r>>2)|(Word(3-b)<<(2*(K-1))); }"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            91,
+            92
+          ],
+          "snippet": "size_t j=t.find(min(nf,nr));"
+        }
+      ]
+    },
+    {
+      "id": "adjacency",
+      "title": "Restrict graph links",
+      "detail": "Allow links only when endpoint counts differ by at most 8-fold; keep both vertices.",
+      "methods": [
+        "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            93,
+            95
+          ],
+          "snippet": "if(t.key[j] && !dead[j] && unsigned(t.count[j])*8>=cov && cov*8>=t.count[j]) {"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            104,
+            105
+          ],
+          "snippet": "if(t.key[j] && !dead[j] && unsigned(t.count[j])*8>=cov && cov*8>=t.count[j])"
+        }
+      ]
+    },
+    {
+      "id": "prune",
+      "title": "Prune weak branches",
+      "detail": "Prune branches of ≤k nodes ending at degree breaks if best mean ≥4 and >1.8× branch mean; up to 2 passes.",
+      "methods": [
+        "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            112,
+            119
+          ],
+          "snippet": "if(neighbors(f,r,i,true,out)!=1) { b.bounded=true; break; }"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            119,
+            119
+          ],
+          "snippet": "if(!b.nodes.empty()) b.support/=b.nodes.size();"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            123,
+            123
+          ],
+          "snippet": "for(int pass=0;pass<2;pass++) {"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            131,
+            134
+          ],
+          "snippet": "if(p.bounded && !p.nodes.empty() && p.nodes.size()<=K && best>=4.0 && p.support*1.8<best) {"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            134,
+            134
+          ],
+          "snippet": "for(auto j:p.nodes) if(!dead[j]) {dead[j]=1;removed++;}"
+        }
+      ]
+    },
+    {
+      "id": "unitigs",
+      "title": "Extract non-branching paths",
+      "detail": "Walk unique reciprocal links, then residual components; emit ≥500 bp paths with mean k-mer counts.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/unitig_extraction"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            151,
+            155
+          ],
+          "snippet": "if(neighbors(f,r,idx,true,n)!=1 || visited[n.idx] || neighbors(n.f,n.r,n.idx,false,back)!=1) break;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            157,
+            158
+          ],
+          "snippet": "if(s.size()>=500) {"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            158,
+            158
+          ],
+          "snippet": "\" cov=\" << double(support)/nodes"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            166,
+            176
+          ],
+          "snippet": "Word c=t.key[i]-1; walk(c,revcomp(c),i,out,nc,total);"
+        }
+      ]
+    },
+    {
+      "id": "fallback",
+      "title": "Recover a saved read",
+      "detail": "Emit the longest encountered raw read <10 Mbp, if ≥500 bp; it was saved before read rejection.",
+      "methods": [],
+      "condition": "If long reads yield no contigs",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            200,
+            200
+          ],
+          "snippet": "if(longread && seq.size()>fallback.size() && seq.size()<10000000) fallback=seq;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            177,
+            180
+          ],
+          "snippet": "if(nc==0 && fallback.size()>=500) {"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            179,
+            179
+          ],
+          "snippet": "for(size_t i=0;i<fallback.size();i+=80) out << fallback.substr(i,80) << '\\n';"
+        }
+      ]
+    },
+    {
+      "id": "prioritise",
+      "title": "Prioritise supported contigs",
+      "detail": "Rank k=51 contigs with mean count ≥10 first, then by decreasing length; emit and index that group intact.",
+      "methods": [],
+      "condition": "If Illumina reads",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "runner.py",
+          "lines": [
+            69,
+            69
+          ],
+          "snippet": "subprocess.run([os.path.join(bindir, 'merge'), graph51, graph31, output], check=True)"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            24,
+            24
+          ],
+          "snippet": "bool a=x.source==1 && x.cov>=10,b=y.source==1 && y.cov>=10;"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            24,
+            24
+          ],
+          "snippet": "if(a!=b)return a;return x.s.size()>y.s.size();"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            26,
+            26
+          ],
+          "snippet": "if(entry.source==1 && entry.cov>=10)"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            26,
+            26
+          ],
+          "snippet": "add(table,s,0,s.size());continue;"
+        }
+      ]
+    },
+    {
+      "id": "select",
+      "title": "Select additional sequence",
+      "detail": "Emit ≥500 bp runs of unseen canonical 31-mers from other contigs; update the set after each contig.",
+      "methods": [],
+      "condition": "If Illumina reads",
+      "drops": "candidate chunks <500 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "merge.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "if(++len>=31)unseen=!table.contains(min(f,r));"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            28,
+            28
+          ],
+          "snippet": "if(unseen&&!in){start=i-30;in=true;}"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            28,
+            29
+          ],
+          "snippet": "if(!unseen&&in){chunks.emplace_back(start,i);in=false;}"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            30,
+            30
+          ],
+          "snippet": "for(auto [a,b]:chunks){if(b-a<500)continue;"
+        },
+        {
+          "file": "merge.cpp",
+          "lines": [
+            30,
+            30
+          ],
+          "snippet": "add(table,s,a,b);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "pool"
+    ],
+    [
+      "limit"
+    ],
+    [
+      "subsample"
+    ],
+    [
+      "count"
+    ],
+    [
+      "solid"
+    ],
+    [
+      "graph"
+    ],
+    [
+      "adjacency"
+    ],
+    [
+      "prune"
+    ],
+    [
+      "unitigs"
+    ],
+    [
+      "fallback"
+    ],
+    [
+      "prioritise"
+    ],
+    [
+      "select"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 8,
+      "label": "Illumina: rebuild at k=51, then k=31"
+    }
+  ],
+  "bypass": []
+}
